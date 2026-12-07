@@ -262,6 +262,25 @@ def make_best_frame(frames: list, paths: list) -> np.ndarray:
     return best
 
 
+def make_worst_frame(frames: list, paths: list) -> np.ndarray:
+    """Return the frame with the lowest average brightness (worst angle / most bow-tie)."""
+    worst_idx = 0
+    worst_brightness = 999
+    for i, f in enumerate(frames):
+        gray = cv2.cvtColor(f, cv2.COLOR_BGR2GRAY)
+        avg_b = np.mean(gray)
+        if avg_b < worst_brightness:
+            worst_brightness = avg_b
+            worst_idx = i
+
+    worst = frames[worst_idx].copy()
+    name = os.path.basename(paths[worst_idx])
+    _add_label(worst, f"Worst Frame: {name}")
+    _add_label(worst, f"Avg brightness: {worst_brightness:.1f}/255",
+               pos=(10, worst.shape[0] - 20), scale=0.5, color=(200, 150, 150))
+    return worst
+
+
 def make_composite(images: dict, avg_frame: np.ndarray) -> np.ndarray:
     """Create a 2x3 grid with all visualizations and labels."""
     # Determine uniform cell size
@@ -354,6 +373,9 @@ def generate_visual_report(source_dir: str, output_dir: str = None) -> dict:
     print("  -> Best frame selection...")
     best = make_best_frame(frames, paths)
 
+    print("  -> Worst frame selection...")
+    worst = make_worst_frame(frames, paths)
+
     # Save individual images
     outputs = {
         "brilliance_map.jpg": brilliance,
@@ -361,6 +383,7 @@ def generate_visual_report(source_dir: str, output_dir: str = None) -> dict:
         "fire_map.jpg": fire,
         "bowtie_map.jpg": bowtie,
         "best_frame.jpg": best,
+        "worst_frame.jpg": worst,
     }
 
     saved = {}

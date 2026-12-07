@@ -470,6 +470,27 @@ st.markdown("""
         margin-top: 0.4rem;
     }
 
+    /* Best / Worst angle comparison */
+    .lux-angle-label {
+        font-family: 'Inter', sans-serif;
+        font-size: 0.65rem;
+        font-weight: 600;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        text-align: center;
+        margin-bottom: 0.3rem;
+    }
+    .lux-angle-label-best { color: #81c784; }
+    .lux-angle-label-worst { color: #ef9a9a; }
+    .lux-angle-caption {
+        font-family: 'Inter', sans-serif;
+        font-size: 0.7rem;
+        color: var(--text-muted);
+        text-align: center;
+        font-weight: 300;
+        margin-top: 0.2rem;
+    }
+
     /* Metric cards */
     div[data-testid="stMetric"] {
         background: var(--bg-card) !important;
@@ -668,15 +689,27 @@ def generate_summary(pixel_scores, prop_scores, scraped_data, combined_score):
     """Generate a structured HTML summary card for the diamond."""
     shape = (scraped_data.get("shape") or "diamond").capitalize()
 
-    # Verdict line
+    # Verdict — 2-3 lines, conversational
+    carat = scraped_data.get("carat", "")
+    color = scraped_data.get("color", "")
+    clarity = scraped_data.get("clarity", "")
+    spec_str = " ".join(filter(None, [str(carat) + "ct" if carat else "", color, clarity, shape.lower()])).strip()
+
     if combined_score >= 8.5:
-        verdict = f"This {shape.lower()} is an exceptional stone. Buy with confidence."
+        verdict = (f"This {spec_str} is an exceptional stone. "
+                   "Light return is strong from nearly every angle, and the proportions are dialed in. "
+                   "Buy with confidence.")
     elif combined_score >= 7.5:
-        verdict = f"This is a strong {shape.lower()}. Performs well across the board."
+        verdict = (f"This {spec_str} performs well overall. "
+                   "No major red flags — it should face up bright and lively in person. "
+                   "A solid choice at the right price.")
     elif combined_score >= 6.5:
-        verdict = f"A decent {shape.lower()}, but check the flags below before buying."
+        verdict = (f"This {spec_str} is decent but has a few areas to watch. "
+                   "Check the yellow and red flags below — they may or may not matter depending on the setting and your priorities.")
     else:
-        verdict = f"This {shape.lower()} has issues. Consider other options."
+        verdict = (f"This {spec_str} has some notable weak spots. "
+                   "The scores suggest it may underperform in person. "
+                   "Compare it against other options before committing.")
 
     # Build pills
     pills = []
@@ -1028,6 +1061,21 @@ if "results" in st.session_state:
     # === QUICK SUMMARY ===
     summary_html = generate_summary(pixel_scores, prop_scores, scraped_data, combined_score)
     st.markdown(summary_html, unsafe_allow_html=True)
+
+    # === BEST vs WORST ANGLE ===
+    best_path = visual_paths.get("best_frame.jpg")
+    worst_path = visual_paths.get("worst_frame.jpg")
+    if best_path and os.path.isfile(best_path):
+        angle_l, angle_r = st.columns(2)
+        with angle_l:
+            st.markdown('<div class="lux-angle-label lux-angle-label-best">Best Angle</div>', unsafe_allow_html=True)
+            st.image(best_path, use_container_width=True)
+            st.markdown('<div class="lux-angle-caption">Brightest rotation angle — this is how it looks at its best</div>', unsafe_allow_html=True)
+        with angle_r:
+            if worst_path and os.path.isfile(worst_path):
+                st.markdown('<div class="lux-angle-label lux-angle-label-worst">Worst Angle</div>', unsafe_allow_html=True)
+                st.image(worst_path, use_container_width=True)
+                st.markdown('<div class="lux-angle-caption">Darkest rotation angle — shows maximum bow-tie or light loss</div>', unsafe_allow_html=True)
 
     # Pixel vs Proportion side by side
     bd_l, bd_r = st.columns(2)
