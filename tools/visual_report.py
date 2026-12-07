@@ -262,23 +262,40 @@ def make_best_frame(frames: list, paths: list) -> np.ndarray:
     return best
 
 
-def make_worst_frame(frames: list, paths: list) -> np.ndarray:
-    """Return the frame with the lowest average brightness (worst angle / most bow-tie)."""
+def make_bowtie_frame(frames: list, paths: list) -> np.ndarray:
+    """Return the frame with the most pronounced bow-tie (biggest center-vs-edge brightness drop)."""
     worst_idx = 0
-    worst_brightness = 999
+    worst_ratio = 1.0  # center/edge ratio — lower = more bow-tie
+
     for i, f in enumerate(frames):
         gray = cv2.cvtColor(f, cv2.COLOR_BGR2GRAY)
-        avg_b = np.mean(gray)
-        if avg_b < worst_brightness:
-            worst_brightness = avg_b
-            worst_idx = i
+        h, w = gray.shape
 
-    worst = frames[worst_idx].copy()
-    name = os.path.basename(paths[worst_idx])
-    _add_label(worst, f"Worst Frame: {name}")
-    _add_label(worst, f"Avg brightness: {worst_brightness:.1f}/255",
-               pos=(10, worst.shape[0] - 20), scale=0.5, color=(200, 150, 150))
-    return worst
+        # Center strip: middle 30% width, middle 40% height
+        cy1, cy2 = int(h * 0.3), int(h * 0.7)
+        cx1, cx2 = int(w * 0.35), int(w * 0.65)
+        center = gray[cy1:cy2, cx1:cx2]
+
+        # Edge strips: left 25% and right 25%
+        left = gray[cy1:cy2, :int(w * 0.25)]
+        right = gray[cy1:cy2, int(w * 0.75):]
+        edges = np.concatenate([left.flatten(), right.flatten()])
+
+        center_avg = np.mean(center)
+        edge_avg = np.mean(edges)
+
+        if edge_avg > 10:  # avoid division by near-zero
+            ratio = center_avg / edge_avg
+            if ratio < worst_ratio:
+                worst_ratio = ratio
+                worst_idx = i
+
+    frame = frames[worst_idx].copy()
+    drop_pct = max(0, int((1 - worst_ratio) * 100))
+    _add_label(frame, f"Most Bow-Tie: {os.path.basename(paths[worst_idx])}")
+    _add_label(frame, f"Center {drop_pct}% darker than edges",
+               pos=(10, frame.shape[0] - 20), scale=0.5, color=(200, 150, 150))
+    return frame
 
 
 def make_composite(images: dict, avg_frame: np.ndarray) -> np.ndarray:
@@ -373,8 +390,8 @@ def generate_visual_report(source_dir: str, output_dir: str = None) -> dict:
     print("  -> Best frame selection...")
     best = make_best_frame(frames, paths)
 
-    print("  -> Worst frame selection...")
-    worst = make_worst_frame(frames, paths)
+    print("  -> Most bow-tie frame selection...")
+    bowtie_frame = make_bowtie_frame(frames, paths)
 
     # Save individual images
     outputs = {
@@ -383,7 +400,7 @@ def generate_visual_report(source_dir: str, output_dir: str = None) -> dict:
         "fire_map.jpg": fire,
         "bowtie_map.jpg": bowtie,
         "best_frame.jpg": best,
-        "worst_frame.jpg": worst,
+        "bowtie_frame.jpg": bowtie_frame,
     }
 
     saved = {}

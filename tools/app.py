@@ -1058,9 +1058,9 @@ if "results" in st.session_state:
     summary_html = generate_summary(pixel_scores, prop_scores, scraped_data, combined_score)
     st.markdown(summary_html, unsafe_allow_html=True)
 
-    # === BEST vs WORST ANGLE ===
+    # === BEST ANGLE vs MOST BOW-TIE ===
     best_path = visual_paths.get("best_frame.jpg")
-    worst_path = visual_paths.get("worst_frame.jpg")
+    bowtie_path = visual_paths.get("bowtie_frame.jpg")
     if best_path and os.path.isfile(best_path):
         angle_l, angle_r = st.columns(2)
         with angle_l:
@@ -1068,10 +1068,10 @@ if "results" in st.session_state:
             st.image(best_path, use_container_width=True)
             st.markdown('<div class="lux-angle-caption">Brightest rotation angle — this is how it looks at its best</div>', unsafe_allow_html=True)
         with angle_r:
-            if worst_path and os.path.isfile(worst_path):
-                st.markdown('<div class="lux-angle-label lux-angle-label-worst">Worst Angle</div>', unsafe_allow_html=True)
-                st.image(worst_path, use_container_width=True)
-                st.markdown('<div class="lux-angle-caption">Darkest rotation angle — shows maximum bow-tie or light loss</div>', unsafe_allow_html=True)
+            if bowtie_path and os.path.isfile(bowtie_path):
+                st.markdown('<div class="lux-angle-label lux-angle-label-worst">Most Bow-Tie</div>', unsafe_allow_html=True)
+                st.image(bowtie_path, use_container_width=True)
+                st.markdown('<div class="lux-angle-caption">The angle where the center dark band is most visible — every oval has one</div>', unsafe_allow_html=True)
 
     # Pixel vs Proportion side by side
     bd_l, bd_r = st.columns(2)
