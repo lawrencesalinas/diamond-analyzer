@@ -46,6 +46,19 @@ async def intercept_360_json(diamond_url: str) -> str | None:
             await page.goto(diamond_url, wait_until="domcontentloaded", timeout=30000)
         except:
             pass
+        await page.wait_for_timeout(3000)
+
+        # Click the main viewer to trigger 360 video load
+        for selector in [".main-viewer", ".main-viewer-normalized-preview", ".main-viewer-normalized-preview__play-icon"]:
+            try:
+                el = await page.query_selector(selector)
+                if el:
+                    await el.click()
+                    print(f"[CLICK] {selector}")
+                    break
+            except Exception:
+                pass
+
         await page.wait_for_timeout(6000)
         await browser.close()
 
