@@ -1132,8 +1132,40 @@ if "results" in st.session_state:
     st.markdown('<div class="lux-divider"></div>', unsafe_allow_html=True)
 
     # === SPECS ===
-    st.markdown('<div class="lux-section-title">Specifications</div>',
-                unsafe_allow_html=True)
+    # Generate contextual spec commentary
+    spec_notes = []
+    color_val = scraped_data.get("color", "")
+    clarity_val = scraped_data.get("clarity", "")
+    carat_val = scraped_data.get("carat", 0)
+    price_val = scraped_data.get("price", 0)
+
+    if color_val in ("D", "E", "F"):
+        spec_notes.append(f"{color_val} is colorless — top tier")
+    elif color_val in ("G", "H"):
+        spec_notes.append(f"{color_val} color faces up white to most people")
+    elif color_val in ("I", "J"):
+        spec_notes.append(f"{color_val} color may show slight warmth — often a smart value buy")
+
+    if clarity_val in ("FL", "IF"):
+        spec_notes.append(f"{clarity_val} clarity is flawless")
+    elif clarity_val in ("VVS1", "VVS2"):
+        spec_notes.append(f"{clarity_val} is eye-clean with no visible inclusions")
+    elif clarity_val in ("VS1", "VS2"):
+        spec_notes.append(f"{clarity_val} is eye-clean — inclusions only visible under 10x magnification")
+    elif clarity_val in ("SI1", "SI2"):
+        spec_notes.append(f"{clarity_val} may have visible inclusions depending on placement")
+
+    if price_val and carat_val:
+        try:
+            ppc = price_val / float(carat_val)
+            spec_notes.append(f"${ppc:,.0f}/carat")
+        except (ValueError, ZeroDivisionError):
+            pass
+
+    spec_comment = " · ".join(spec_notes) if spec_notes else ""
+    st.markdown(f'<div class="lux-section-title">Specifications</div>', unsafe_allow_html=True)
+    if spec_comment:
+        st.markdown(f'<div class="lux-section-sub">{spec_comment}</div>', unsafe_allow_html=True)
 
     spec_cols = st.columns(6)
     spec_items = [
@@ -1163,9 +1195,30 @@ if "results" in st.session_state:
     st.markdown('<div class="lux-divider"></div>', unsafe_allow_html=True)
 
     # === VISUAL SCORES ===
-    st.markdown("""
+    # Generate contextual commentary for visual scores
+    vis_overall = pixel_scores.get("overall", {}).get("score", 0)
+    vis_strengths = [k for k in ["brilliance", "scintillation", "fire"]
+                     if pixel_scores.get(k, {}).get("score", 0) >= 8]
+    vis_weaknesses = [k for k in ["brilliance", "scintillation", "fire", "bowtie"]
+                      if pixel_scores.get(k, {}).get("score", 0) <= 4]
+    if vis_overall >= 8:
+        vis_comment = "This diamond photographs very well — strong light return across most angles."
+    elif vis_overall >= 6:
+        if vis_strengths and vis_weaknesses:
+            vis_comment = (f"Mixed visual performance. {', '.join(s.title() for s in vis_strengths)} "
+                          f"{'looks' if len(vis_strengths) == 1 else 'look'} strong, but "
+                          f"{', '.join(w.replace('bowtie', 'bow-tie').title() for w in vis_weaknesses)} "
+                          f"{'is' if len(vis_weaknesses) == 1 else 'are'} a concern.")
+        elif vis_strengths:
+            vis_comment = f"Decent visual performance overall. {', '.join(s.title() for s in vis_strengths)} stands out."
+        else:
+            vis_comment = "Average visual performance — nothing jumps out as exceptional, but no major issues either."
+    else:
+        vis_comment = "Below average visually. The vendor video shows weak light performance — though real life may be better."
+
+    st.markdown(f"""
     <div class="lux-section-title">Visual Analysis</div>
-    <div class="lux-section-sub">Measured from the vendor's 360° video — reflects photography conditions, not a lab test. Hover for details.</div>
+    <div class="lux-section-sub">{vis_comment}</div>
     """, unsafe_allow_html=True)
 
     pixel_categories = [
@@ -1193,9 +1246,31 @@ if "results" in st.session_state:
 
     # === PROPORTION SCORES ===
     if prop_scores and len(prop_scores) > 1:
-        st.markdown("""
+        # Generate contextual commentary for proportions
+        prop_overall = prop_scores.get("overall", {}).get("score", 0)
+        depth_score = prop_scores.get("depth", {}).get("score", 0)
+        table_score = prop_scores.get("table", {}).get("score", 0)
+        depth_val = prop_scores.get("depth", {}).get("value", "")
+        table_val = prop_scores.get("table", {}).get("value", "")
+
+        if prop_overall >= 9:
+            prop_comment = "Excellent proportions — this diamond is cut within ideal ranges. The geometry should maximize light return."
+        elif prop_overall >= 7.5:
+            prop_issues = []
+            if depth_score <= 7 and depth_val:
+                prop_issues.append(f"depth ({depth_val}%) is slightly outside ideal")
+            if table_score <= 7 and table_val:
+                prop_issues.append(f"table ({table_val}%) could be better")
+            if prop_issues:
+                prop_comment = f"Good proportions overall, though {' and '.join(prop_issues)}. Still a well-cut stone."
+            else:
+                prop_comment = "Good proportions — within recommended ranges. This stone is well-cut by industry standards."
+        else:
+            prop_comment = "Proportions are below ideal. This may affect how the diamond handles light — compare against other options."
+
+        st.markdown(f"""
         <div class="lux-section-title">Proportion Analysis</div>
-        <div class="lux-section-sub">Scored against ideal ranges from GIA and industry standards. Hover for details.</div>
+        <div class="lux-section-sub">{prop_comment}</div>
         """, unsafe_allow_html=True)
 
         prop_keys = ["depth", "table", "lw_ratio", "crown_angle", "pavilion_angle",
@@ -1226,9 +1301,31 @@ if "results" in st.session_state:
         st.markdown('<div class="lux-divider"></div>', unsafe_allow_html=True)
 
     # === LIGHT PERFORMANCE HEATMAPS ===
-    st.markdown("""
+    # Generate contextual commentary for heatmaps
+    brill_score = pixel_scores.get("brilliance", {}).get("score", 0)
+    bowtie_score = pixel_scores.get("bowtie", {}).get("score", 0)
+    fire_score = pixel_scores.get("fire", {}).get("score", 0)
+
+    heatmap_insights = []
+    if brill_score >= 8:
+        heatmap_insights.append("the brilliance map is mostly red/orange — strong light return")
+    elif brill_score <= 4:
+        heatmap_insights.append("the brilliance map shows significant blue zones — light is leaking")
+    if bowtie_score <= 5:
+        heatmap_insights.append("the bow-tie chart shows a noticeable center dip")
+    elif bowtie_score >= 8:
+        heatmap_insights.append("the bow-tie chart is nearly flat — minimal dark band")
+    if fire_score <= 4:
+        heatmap_insights.append("limited color flashes in the fire map (common in studio lighting)")
+
+    if heatmap_insights:
+        heatmap_comment = "What to look for below: " + ", and ".join(heatmap_insights) + "."
+    else:
+        heatmap_comment = "These maps show where the diamond returns, scatters, and loses light across all rotation angles."
+
+    st.markdown(f"""
     <div class="lux-section-title">Light Performance Report</div>
-    <div class="lux-section-sub">Color-coded maps generated from the 360° video showing where the diamond returns light.</div>
+    <div class="lux-section-sub">{heatmap_comment}</div>
     """, unsafe_allow_html=True)
 
     composite = visual_paths.get("light_performance.jpg")
