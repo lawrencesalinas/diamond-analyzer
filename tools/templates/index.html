@@ -1,0 +1,204 @@
+{% extends "_base.html" %}
+
+{% block title %}CaratCheck — Analyze Any Diamond Before You Buy{% endblock %}
+{% block description %}Paste a diamond listing URL. Get instant visual analysis, heatmaps, and a quality score based on GIA-standard cut grading math. Free and objective.{% endblock %}
+
+{% block og %}
+{{ super() }}
+<meta property="og:url" content="{{ request.url }}">
+{% endblock %}
+
+{% block head_extra %}
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "CaratCheck",
+  "description": "Analyze any diamond before you buy. Visual scoring, heatmaps, and quality reports based on GIA-standard cut grading mathematics.",
+  "url": "{{ request.base_url }}",
+  "applicationCategory": "Shopping",
+  "operatingSystem": "Any"
+}
+</script>
+{% endblock %}
+
+{% block content %}
+<div class="lux-hero">
+    <div class="lux-hero-eyebrow">CaratCheck</div>
+    <div class="lux-hero-headline">
+        Check Any Diamond<br><em>Before You Buy</em>
+    </div>
+    <p class="lux-hero-sub">
+        Paste a listing URL. Get instant visual analysis and a quality
+        score based on how the diamond actually performs.
+    </p>
+    <div style="font-family:'Inter',sans-serif; font-size:0.72rem;
+                color:var(--gold-dark); letter-spacing:1.5px;
+                text-transform:uppercase; margin-top:0.5rem;">
+        Built on GIA-standard cut grading mathematics
+    </div>
+</div>
+
+<!-- URL Input -->
+<div class="url-form" id="analyze-form">
+    <input type="url" class="url-input" id="diamond-url"
+           placeholder="Paste a Rare Carat diamond URL here..."
+           aria-label="Diamond listing URL">
+    <div class="btn-row">
+        <button class="btn-primary" id="btn-analyze" type="button">Analyze Diamond</button>
+        <button class="btn-secondary" id="btn-example" type="button">Try an Example</button>
+    </div>
+    <p class="lux-helper">
+        Currently supports Rare Carat listings. Blue Nile, James Allen,
+        and Brilliant Earth coming soon.
+    </p>
+    <div id="error-msg" class="error-box" style="display:none;"></div>
+</div>
+
+<!-- How it works -->
+<div class="lux-divider"></div>
+<div class="how-label">How It Works</div>
+<div class="how-steps">
+    <div class="how-step">
+        <div class="how-step-num">1</div>
+        <div class="how-step-title">Paste a URL</div>
+        <div class="how-step-desc">From any supported diamond listing</div>
+    </div>
+    <div class="how-step">
+        <div class="how-step-num">2</div>
+        <div class="how-step-title">We Analyze</div>
+        <div class="how-step-desc">360° video + GIA proportions scored in 30 seconds</div>
+    </div>
+    <div class="how-step">
+        <div class="how-step-num">3</div>
+        <div class="how-step-title">Get Your Report</div>
+        <div class="how-step-desc">Scores, heatmaps, and a plain-English summary</div>
+    </div>
+</div>
+
+<!-- Features -->
+<div class="lux-divider"></div>
+<div class="lux-features">
+    <div class="lux-feature">
+        <div class="lux-feature-title">Every Angle</div>
+        <div class="lux-feature-desc">We capture every frame of the 360° video, not just the pretty one</div>
+    </div>
+    <div class="lux-feature">
+        <div class="lux-feature-title">Real Measurements</div>
+        <div class="lux-feature-desc">Brightness, sparkle, and fire measured from actual pixels, not opinions</div>
+    </div>
+    <div class="lux-feature">
+        <div class="lux-feature-title">Visual Maps</div>
+        <div class="lux-feature-desc">Color-coded heatmaps show where the diamond shines and where it goes dark</div>
+    </div>
+    <div class="lux-feature">
+        <div class="lux-feature-title">Expert Math</div>
+        <div class="lux-feature-desc">Proportions checked against what gemologists say produces the best light return</div>
+    </div>
+</div>
+
+<!-- Example preview -->
+<div class="lux-divider"></div>
+<div style="text-align:center; margin:2rem auto; max-width:650px;">
+    <div class="lux-preview-label">Example Result</div>
+    <div style="display:flex; align-items:center; justify-content:center;
+                gap:2.5rem; flex-wrap:wrap; margin-top:1rem;">
+        <div style="flex-shrink:0;">
+            <div style="border:1px solid var(--border-subtle); padding:4px;
+                        background:var(--bg-card); display:inline-block;">
+                <img src="/static/example_diamond.jpg"
+                     style="width:220px; display:block;"
+                     alt="Example diamond analysis showing a 1.32ct H IF Oval">
+            </div>
+        </div>
+        <div style="text-align:left;">
+            <div style="font-family:'Cormorant Garamond',serif; font-size:2.8rem;
+                        font-weight:300; color:var(--text-white); line-height:1;">
+                8.1<span style="font-size:1.2rem; color:var(--text-muted);">/10</span>
+            </div>
+            <div style="font-family:'Inter',sans-serif; font-size:0.72rem;
+                        font-weight:500; color:var(--gold); letter-spacing:2px;
+                        text-transform:uppercase; margin:0.4rem 0;">
+                Buy
+            </div>
+            <div style="font-family:'Inter',sans-serif; font-size:0.78rem;
+                        color:var(--text-body); line-height:1.6; max-width:250px;">
+                1.32ct H IF Oval<br>
+                Brilliance 8/10 · Sparkle 6/10<br>
+                Proportions 9.6/10
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Disclaimer -->
+<div class="lux-disclaimer">
+    <p>
+        <strong>How it works:</strong> Proportion scores use GIA-standard cut grading
+        math — the same ranges gemologists rely on. Visual scores are measured from
+        the vendor's 360° video using computer vision, not from the diamond itself.
+        Vendor studio lighting can suppress fire and exaggerate brightness, so the
+        diamond may look different in person — often better. Use this to narrow your
+        search, not as a final verdict. Nothing replaces seeing the stone in person.
+    </p>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const EXAMPLE_URL = "https://www.rarecarat.com/diamond/149777208";
+
+document.getElementById('btn-analyze').addEventListener('click', startAnalysis);
+document.getElementById('btn-example').addEventListener('click', function() {
+    document.getElementById('diamond-url').value = EXAMPLE_URL;
+    startAnalysis();
+});
+document.getElementById('diamond-url').addEventListener('keydown', function(e) {
+    if (e.key === 'Enter') startAnalysis();
+});
+
+function startAnalysis() {
+    var url = document.getElementById('diamond-url').value.trim();
+    var errEl = document.getElementById('error-msg');
+    errEl.style.display = 'none';
+
+    if (!url) {
+        errEl.textContent = "Paste a diamond URL above, or click 'Try an Example.'";
+        errEl.style.display = 'block';
+        return;
+    }
+    if (url.indexOf('rarecarat.com') === -1) {
+        errEl.textContent = "Only Rare Carat URLs are supported right now. Find your diamond at rarecarat.com and paste that link.";
+        errEl.style.display = 'block';
+        return;
+    }
+
+    // Disable buttons
+    document.getElementById('btn-analyze').disabled = true;
+    document.getElementById('btn-example').disabled = true;
+
+    fetch('/api/analyze', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({url: url})
+    })
+    .then(function(r) { return r.json(); })
+    .then(function(data) {
+        if (data.job_id) {
+            window.location.href = '/waiting/' + data.job_id;
+        } else {
+            errEl.textContent = data.error || 'Something went wrong.';
+            errEl.style.display = 'block';
+            document.getElementById('btn-analyze').disabled = false;
+            document.getElementById('btn-example').disabled = false;
+        }
+    })
+    .catch(function(err) {
+        errEl.textContent = 'Network error. Please try again.';
+        errEl.style.display = 'block';
+        document.getElementById('btn-analyze').disabled = false;
+        document.getElementById('btn-example').disabled = false;
+    });
+}
+</script>
+{% endblock %}

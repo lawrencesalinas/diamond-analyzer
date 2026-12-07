@@ -1,0 +1,249 @@
+{% extends "_base.html" %}
+
+{% block title %}{{ diamond_title }} — {{ combined_score }}/10 {{ combined_signal }} | CaratCheck{% endblock %}
+{% block description %}{{ diamond_title }} scores {{ combined_score }}/10 ({{ combined_signal }}). {{ combined_grade }}. Visual analysis, heatmaps, and GIA proportion scoring.{% endblock %}
+
+{% block og %}
+<meta property="og:type" content="article">
+<meta property="og:title" content="{{ diamond_title }} — {{ combined_score }}/10 {{ combined_signal }}">
+<meta property="og:description" content="{{ combined_grade }}. Brilliance {{ pixel_scores.brilliance.score }}/10, Sparkle {{ pixel_scores.scintillation.score }}/10. Full visual analysis and heatmaps.">
+<meta property="og:site_name" content="CaratCheck">
+<meta property="og:url" content="{{ request.url }}">
+{% if composite_path %}
+<meta property="og:image" content="{{ request.base_url }}static/results/{{ job_id }}/light_performance.jpg">
+{% endif %}
+{% endblock %}
+
+{% block head_extra %}
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Product",
+  "name": "{{ diamond_title }}",
+  "description": "Diamond analysis: {{ combined_grade }}",
+  {% if scraped.price %}
+  "offers": {
+    "@type": "Offer",
+    "price": "{{ scraped.price }}",
+    "priceCurrency": "USD"
+  },
+  {% endif %}
+  "review": {
+    "@type": "Review",
+    "author": {"@type": "Organization", "name": "CaratCheck"},
+    "reviewRating": {
+      "@type": "Rating",
+      "ratingValue": "{{ combined_score }}",
+      "bestRating": "10",
+      "worstRating": "1"
+    },
+    "reviewBody": "{{ verdict | e }}"
+  }
+}
+</script>
+{% endblock %}
+
+{% block content %}
+<a href="/" class="back-link">&larr; Analyze Another Diamond</a>
+
+<!-- Diamond Title -->
+<div style="text-align:center; padding:1.5rem 0 0.5rem 0;">
+    <div class="lux-diamond-title">{{ diamond_title }}</div>
+    {% if scraped.price %}
+    <div class="lux-diamond-price">${{ "{:,.0f}".format(scraped.price) }}</div>
+    {% endif %}
+</div>
+
+{% if original_url %}
+<div class="source-link">
+    <a href="{{ original_url }}" target="_blank" rel="noopener">View on Rare Carat &rarr;</a>
+</div>
+{% endif %}
+
+<div class="lux-divider"></div>
+
+<!-- Combined Score -->
+<div class="lux-score-card">
+    <div class="lux-score-number">
+        {{ combined_score }}<span style="font-size:2rem; color:var(--text-muted);">/10</span>
+    </div>
+    <div class="lux-score-signal" style="color:{{ signal_color }};">
+        {{ combined_signal }}
+    </div>
+    <div class="lux-score-grade">{{ combined_grade }}</div>
+    <div class="lux-score-method">
+        60% from vendor video analysis · 40% from GIA proportion math
+    </div>
+</div>
+
+<!-- Quick Summary -->
+<div class="lux-summary-card">
+    <div class="lux-summary-title">Quick Summary</div>
+    <div class="lux-summary-verdict">{{ verdict }}</div>
+    <div class="lux-summary-pills">
+        {% for pill in pills %}{{ pill | safe }}{% endfor %}
+    </div>
+    {% if summary_note %}
+    <div class="lux-summary-note">{{ summary_note }}</div>
+    {% endif %}
+</div>
+
+<!-- Best Angle vs Most Bow-Tie -->
+{% if best_frame_path %}
+<div class="angle-compare">
+    <div class="angle-col">
+        <div class="lux-angle-label lux-angle-label-best">Best Angle</div>
+        <img src="/static/results/{{ job_id }}/best_frame.jpg" alt="Best angle of {{ diamond_title }} — brightest rotation angle">
+        <div class="lux-angle-caption">Brightest rotation angle — this is how it looks at its best</div>
+    </div>
+    {% if bowtie_frame_path %}
+    <div class="angle-col">
+        <div class="lux-angle-label lux-angle-label-worst">Most Bow-Tie</div>
+        <img src="/static/results/{{ job_id }}/bowtie_frame.jpg" alt="Most bow-tie angle of {{ diamond_title }}">
+        <div class="lux-angle-caption">The angle where the center dark band is most visible — every oval has one</div>
+    </div>
+    {% endif %}
+</div>
+{% endif %}
+
+<!-- Visual + Proportion breakdown -->
+<div class="breakdown-row">
+    <div class="metric-card">
+        <div class="metric-label">Visual Score</div>
+        <div class="metric-value">{{ pixel_scores.overall.score }}/10</div>
+        <div class="metric-grade">{{ pixel_scores.overall.buy_signal }}</div>
+    </div>
+    {% if prop_scores and prop_scores.overall %}
+    <div class="metric-card">
+        <div class="metric-label">Proportion Score</div>
+        <div class="metric-value">{{ prop_scores.overall.score }}/10</div>
+        <div class="metric-grade">{{ prop_scores.overall.grade }}</div>
+    </div>
+    {% endif %}
+</div>
+
+<div class="lux-divider"></div>
+
+<!-- Specifications -->
+<div class="lux-section-title">Specifications</div>
+{% if spec_comment %}
+<div class="lux-section-sub">{{ spec_comment }}</div>
+{% endif %}
+
+<div class="specs-grid">
+    <div class="metric-card">
+        <div class="metric-label">Carat</div>
+        <div class="metric-value">{{ scraped.carat or '—' }}</div>
+    </div>
+    <div class="metric-card">
+        <div class="metric-label">Color</div>
+        <div class="metric-value">{{ scraped.color or '—' }}</div>
+    </div>
+    <div class="metric-card">
+        <div class="metric-label">Clarity</div>
+        <div class="metric-value">{{ scraped.clarity or '—' }}</div>
+    </div>
+    <div class="metric-card">
+        <div class="metric-label">Cut</div>
+        <div class="metric-value">{{ scraped.cut or '—' }}</div>
+    </div>
+    <div class="metric-card">
+        <div class="metric-label">Shape</div>
+        <div class="metric-value">{{ scraped.shape or '—' }}</div>
+    </div>
+    <div class="metric-card">
+        <div class="metric-label">Price</div>
+        <div class="metric-value">{{ "${:,.0f}".format(scraped.price) if scraped.price else '—' }}</div>
+    </div>
+</div>
+
+{% if extras %}
+<div class="specs-grid-extra" style="grid-template-columns: repeat({{ extras|length }}, 1fr);">
+    {% for label, value in extras %}
+    <div class="metric-card">
+        <div class="metric-label">{{ label }}</div>
+        <div class="metric-value">{{ value }}</div>
+    </div>
+    {% endfor %}
+</div>
+{% endif %}
+
+<div class="lux-divider"></div>
+
+<!-- Visual Analysis -->
+<div class="lux-section-title">Visual Analysis</div>
+<div class="section-verdict">{{ vis_comment }}</div>
+
+<div class="metrics-grid">
+    {% for key, label in visual_categories %}
+    {% if pixel_scores[key] is defined %}
+    <div class="metric-card">
+        <div class="metric-label">{{ label }}</div>
+        <div class="metric-value">{{ pixel_scores[key].score }}/10</div>
+        <div class="metric-grade">{{ pixel_scores[key].grade }}</div>
+    </div>
+    {% endif %}
+    {% endfor %}
+</div>
+
+<div class="lux-divider"></div>
+
+<!-- Proportion Analysis -->
+{% if prop_scores and prop_items %}
+<div class="lux-section-title">Proportion Analysis</div>
+<div class="section-verdict">{{ prop_comment }}</div>
+
+<div class="metrics-grid" style="grid-template-columns: repeat({{ [prop_items|length, 4] | min }}, 1fr);">
+    {% for key, entry in prop_items %}
+    <div class="metric-card">
+        <div class="metric-label">{{ prop_labels.get(key, key | replace('_', ' ') | title) }}</div>
+        <div class="metric-value">{{ entry.score }}/10</div>
+        <div class="metric-grade">{{ entry.grade }}{% if entry.value and entry.ideal_range %} · {{ entry.value }} (ideal {{ entry.ideal_range }}){% endif %}</div>
+    </div>
+    {% endfor %}
+</div>
+
+<div class="lux-divider"></div>
+{% endif %}
+
+<!-- Light Performance Heatmaps -->
+<div class="lux-section-title">How Does This Diamond Handle Light?</div>
+<div class="lux-section-sub">
+    These maps are made from the retailer's 360° video. Each one shows a different aspect of how the diamond
+    performs — where it's bright, where it sparkles, and where light goes missing.
+    <strong>Red and warm colors = good. Blue and dark colors = weak spots.</strong>
+</div>
+
+{% if composite_path %}
+<div class="heatmap-composite">
+    <img src="/static/results/{{ job_id }}/light_performance.jpg"
+         alt="Light performance heatmap composite for {{ diamond_title }} showing brightness, sparkle, fire, and bow-tie analysis">
+</div>
+{% endif %}
+
+<!-- Individual heatmaps with explanations -->
+<div class="heatmaps-individual" style="margin-top:2rem;">
+    {% for filename, title, desc in heatmap_items %}
+    {% if heatmap_exists[filename] %}
+    <div class="heatmap-item">
+        <img src="/static/results/{{ job_id }}/{{ filename }}"
+             alt="{{ title }} analysis for {{ diamond_title }} — {{ desc }}">
+        <div class="heatmap-title">{{ title }}</div>
+        <div class="heatmap-caption">{{ desc }}</div>
+    </div>
+    {% endif %}
+    {% endfor %}
+</div>
+
+<!-- Lighting disclaimer -->
+<div class="lux-disclaimer" style="margin-top:2.5rem;">
+    <p>
+        <strong>Important — about these images:</strong> These maps are generated from the retailer's
+        studio video, not from the diamond itself. Every retailer uses different lighting — some make diamonds
+        look brighter, some suppress fire and color. Your diamond will look different in real life, and
+        <strong>often better</strong> than what you see here. Use this report to compare diamonds from the
+        same retailer, and always try to see the stone in person (or request a real video from the jeweler)
+        before making a final decision. Nothing replaces your own eyes.
+    </p>
+</div>
+{% endblock %}

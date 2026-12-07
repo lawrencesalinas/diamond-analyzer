@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    {% block meta %}
+    <title>{% block title %}CaratCheck — Diamond Analyzer{% endblock %}</title>
+    <meta name="description" content="{% block description %}Analyze any diamond before you buy. Get instant visual scoring, heatmaps, and a quality report based on GIA-standard cut grading math.{% endblock %}">
+    {% endblock %}
+    {% block og %}
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="{{ self.title() }}">
+    <meta property="og:description" content="{{ self.description() }}">
+    <meta property="og:site_name" content="CaratCheck">
+    {% endblock %}
+    {% block robots_meta %}{% endblock %}
+    <link rel="stylesheet" href="/static/style.css">
+    {% block head_extra %}{% endblock %}
+</head>
+<body>
+    <div class="container">
+        {% block content %}{% endblock %}
+    </div>
+
+    <footer class="site-footer">
+        <p>CaratCheck &mdash; Diamond analysis built on GIA-standard cut grading mathematics.</p>
+        <p>Visual scores are from the vendor&rsquo;s video, not the diamond itself. Proportions use GIA math and are more reliable.</p>
+    </footer>
+
+    {% block scripts %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,712 @@
+@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@300;400;500;600&family=Inter:wght@200;300;400;500;600&display=swap');
+
+/* === GLOBALS === */
+:root {
+    --gold: #B8A88A;
+    --gold-light: #C8BBAA;
+    --gold-dark: #9E9070;
+    --bg-deep: #111111;
+    --bg-card: #191919;
+    --bg-card-hover: #1e1e1e;
+    --border-subtle: #2a2a2a;
+    --border-gold: rgba(184, 168, 138, 0.3);
+    --text-white: #f0ece4;
+    --text-body: #b5afa9;
+    --text-muted: #9a9490;
+    --rose-muted: #c47a7a;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+    background-color: var(--bg-deep);
+    color: var(--text-body);
+    font-family: 'Inter', sans-serif;
+    font-weight: 300;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+}
+
+a { color: var(--gold); text-decoration: none; }
+a:hover { color: var(--gold-light); }
+
+.container {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 0 1.5rem;
+}
+
+/* ===== HERO ===== */
+.lux-hero {
+    text-align: center;
+    padding: 3.5rem 1rem 2.5rem 1rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+.lux-hero-eyebrow {
+    font-family: 'Inter', sans-serif;
+    font-size: 0.7rem;
+    font-weight: 400;
+    letter-spacing: 4px;
+    text-transform: uppercase;
+    color: var(--gold);
+    margin-bottom: 1.5rem;
+}
+.lux-hero-headline {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 3.2rem;
+    font-weight: 300;
+    color: var(--text-white);
+    margin-bottom: 1.2rem;
+    line-height: 1.2;
+    letter-spacing: 0.5px;
+}
+.lux-hero-headline em {
+    font-style: italic;
+    color: var(--gold);
+}
+.lux-hero-sub {
+    font-family: 'Inter', sans-serif;
+    font-size: 1rem;
+    color: var(--text-body);
+    max-width: 560px;
+    margin: 0 auto 1rem auto;
+    line-height: 1.65;
+    font-weight: 300;
+    text-align: center;
+}
+.lux-helper {
+    font-family: 'Inter', sans-serif;
+    font-size: 0.82rem;
+    color: var(--text-muted);
+    text-align: center;
+    margin-top: 0.5rem;
+}
+.lux-divider {
+    width: 70px;
+    height: 1px;
+    background: var(--gold);
+    margin: 3rem auto;
+    opacity: 0.6;
+}
+
+/* ===== URL INPUT AREA ===== */
+.url-form {
+    max-width: 600px;
+    margin: 0 auto;
+    text-align: center;
+}
+.url-input {
+    width: 100%;
+    background: var(--bg-card);
+    border: 1px solid var(--border-gold);
+    border-radius: 0px;
+    color: var(--text-white);
+    font-family: 'Inter', sans-serif;
+    font-size: 0.88rem;
+    font-weight: 300;
+    letter-spacing: 0.3px;
+    padding: 0.85rem 1rem;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+}
+.url-input::placeholder { color: #8a8480; }
+.url-input:focus {
+    border-color: var(--gold);
+    box-shadow: 0 0 0 1px var(--gold-dark);
+}
+
+.btn-row {
+    display: flex;
+    gap: 1rem;
+    margin-top: 1rem;
+    justify-content: center;
+}
+
+/* Primary button */
+.btn-primary {
+    background: var(--gold);
+    color: var(--bg-deep);
+    border: 1px solid var(--gold);
+    border-radius: 0px;
+    font-family: 'Inter', sans-serif;
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 2.5px;
+    text-transform: uppercase;
+    padding: 0.8rem 2rem;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    flex: 1;
+}
+.btn-primary:hover { background: var(--gold-light); }
+
+/* Secondary button */
+.btn-secondary {
+    background: transparent;
+    color: var(--gold-light);
+    border: 1px solid #3d3d3d;
+    border-radius: 0px;
+    font-family: 'Inter', sans-serif;
+    font-size: 0.75rem;
+    font-weight: 400;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    padding: 0.8rem 2rem;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    flex: 1;
+}
+.btn-secondary:hover {
+    border-color: var(--gold);
+    color: var(--gold);
+}
+
+/* ===== FEATURES ===== */
+.lux-features {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 2rem 3rem;
+    margin: 2rem auto;
+    max-width: 700px;
+}
+.lux-feature {
+    text-align: center;
+    padding: 1.2rem 1rem;
+    border: 1px solid var(--border-subtle);
+    background: var(--bg-card);
+}
+.lux-feature-title {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1.2rem;
+    font-weight: 500;
+    color: var(--text-white);
+    margin-bottom: 0.5rem;
+}
+.lux-feature-desc {
+    font-family: 'Inter', sans-serif;
+    font-size: 0.82rem;
+    color: var(--text-muted);
+    line-height: 1.7;
+    font-weight: 400;
+}
+
+/* ===== EXAMPLE PREVIEW ===== */
+.lux-preview {
+    text-align: center;
+    margin: 2rem auto;
+    max-width: 550px;
+}
+.lux-preview-label {
+    font-family: 'Inter', sans-serif;
+    font-size: 0.65rem;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 2.5px;
+    margin-bottom: 1rem;
+}
+.lux-preview-frame {
+    border: 1px solid var(--border-subtle);
+    padding: 6px;
+    display: inline-block;
+    background: var(--bg-card);
+}
+.lux-preview-frame img {
+    display: block;
+    width: 100%;
+}
+
+/* ===== DISCLAIMER ===== */
+.lux-disclaimer {
+    text-align: center;
+    max-width: 700px;
+    margin: 2.5rem auto 2rem auto;
+    padding: 1.5rem 2rem;
+    background: var(--bg-card);
+    border: 1px solid var(--border-subtle);
+}
+.lux-disclaimer p {
+    font-family: 'Inter', sans-serif;
+    font-size: 0.92rem;
+    color: var(--text-body);
+    line-height: 1.8;
+    font-weight: 300;
+}
+.lux-disclaimer strong {
+    color: var(--text-white);
+    font-weight: 500;
+}
+
+/* ===== HOW IT WORKS ===== */
+.how-steps {
+    display: flex;
+    justify-content: center;
+    gap: 3rem;
+    flex-wrap: wrap;
+    text-align: center;
+    max-width: 750px;
+    margin: 1rem auto 2rem auto;
+}
+.how-step { max-width: 200px; }
+.how-step-num {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 2rem;
+    color: var(--gold);
+    font-weight: 300;
+    margin-bottom: 0.3rem;
+}
+.how-step-title {
+    font-family: 'Inter', sans-serif;
+    font-size: 0.82rem;
+    color: var(--text-white);
+    font-weight: 400;
+    margin-bottom: 0.3rem;
+}
+.how-step-desc {
+    font-family: 'Inter', sans-serif;
+    font-size: 0.78rem;
+    color: var(--text-muted);
+    font-weight: 300;
+    line-height: 1.6;
+}
+.how-label {
+    font-family: 'Inter', sans-serif;
+    font-size: 0.65rem;
+    color: var(--gold);
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    margin-bottom: 1.5rem;
+    text-align: center;
+}
+
+/* ===== RESULTS PAGE ===== */
+.lux-section-title {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 2.2rem;
+    font-weight: 400;
+    color: var(--text-white);
+    letter-spacing: 0.5px;
+    margin-bottom: 0.4rem;
+    padding-bottom: 0.4rem;
+    border-bottom: 1px solid var(--border-subtle);
+}
+.lux-section-sub {
+    font-family: 'Inter', sans-serif;
+    font-size: 0.95rem;
+    color: var(--text-body);
+    font-weight: 300;
+    margin-bottom: 2rem;
+    line-height: 1.7;
+}
+.section-verdict {
+    font-family: 'Inter', sans-serif;
+    font-size: 1.1rem;
+    font-weight: 400;
+    color: var(--text-white);
+    line-height: 1.65;
+    padding: 1.2rem 1.5rem;
+    margin-bottom: 2rem;
+    background: var(--bg-card);
+    border-left: 3px solid var(--gold);
+    border: 1px solid var(--border-subtle);
+    border-left: 3px solid var(--gold);
+}
+.lux-diamond-title {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 2.8rem;
+    font-weight: 400;
+    color: var(--text-white);
+    margin-bottom: 0.4rem;
+    text-align: center;
+}
+.lux-diamond-price {
+    font-family: 'Inter', sans-serif;
+    font-size: 1.1rem;
+    color: var(--gold);
+    font-weight: 400;
+    letter-spacing: 1.5px;
+    text-align: center;
+}
+
+/* Combined score card */
+.lux-score-card {
+    text-align: center;
+    padding: 3rem 2rem;
+    background: var(--bg-card);
+    border: 1px solid var(--border-gold);
+    margin: 2rem auto;
+    max-width: 540px;
+}
+.lux-score-number {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 5.5rem;
+    font-weight: 300;
+    color: var(--text-white);
+    line-height: 1;
+    margin-bottom: 0.5rem;
+}
+.lux-score-signal {
+    font-family: 'Inter', sans-serif;
+    font-size: 1rem;
+    font-weight: 600;
+    letter-spacing: 4px;
+    text-transform: uppercase;
+    margin-bottom: 0.4rem;
+}
+.lux-score-grade {
+    font-family: 'Inter', sans-serif;
+    font-size: 0.95rem;
+    color: var(--text-body);
+    font-weight: 300;
+}
+.lux-score-method {
+    font-family: 'Inter', sans-serif;
+    font-size: 0.78rem;
+    color: var(--text-muted);
+    margin-top: 1rem;
+    font-weight: 300;
+}
+
+/* Summary card */
+.lux-summary-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border-gold);
+    border-radius: 0px;
+    padding: 1.8rem 2rem;
+    margin: 0 auto 2rem auto;
+    max-width: 750px;
+}
+.lux-summary-title {
+    font-family: 'Inter', sans-serif;
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--gold);
+    margin-bottom: 0.8rem;
+}
+.lux-summary-verdict {
+    font-family: 'Inter', sans-serif;
+    font-size: 1.15rem;
+    font-weight: 400;
+    color: var(--text-white);
+    margin-bottom: 1rem;
+    line-height: 1.6;
+}
+.lux-summary-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-bottom: 0.8rem;
+}
+.lux-pill {
+    font-family: 'Inter', sans-serif;
+    font-size: 0.85rem;
+    font-weight: 500;
+    padding: 0.4rem 0.9rem;
+    border-radius: 2px;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+}
+.lux-pill-good {
+    background: rgba(76, 175, 80, 0.15);
+    color: #81c784;
+    border: 1px solid rgba(76, 175, 80, 0.3);
+}
+.lux-pill-warn {
+    background: rgba(255, 167, 38, 0.15);
+    color: #ffb74d;
+    border: 1px solid rgba(255, 167, 38, 0.3);
+}
+.lux-pill-bad {
+    background: rgba(239, 83, 80, 0.15);
+    color: #ef9a9a;
+    border: 1px solid rgba(239, 83, 80, 0.3);
+}
+.lux-summary-note {
+    font-family: 'Inter', sans-serif;
+    font-size: 0.88rem;
+    color: var(--text-muted);
+    font-weight: 300;
+    line-height: 1.6;
+    margin-top: 0.5rem;
+}
+
+/* Best / Worst angle comparison */
+.angle-compare {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 2rem;
+    margin-bottom: 2.5rem;
+}
+.angle-col { text-align: center; }
+.lux-angle-label {
+    font-family: 'Inter', sans-serif;
+    font-size: 0.85rem;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    text-align: center;
+    margin-bottom: 0.6rem;
+}
+.lux-angle-label-best { color: #81c784; }
+.lux-angle-label-worst { color: #ef9a9a; }
+.lux-angle-caption {
+    font-family: 'Inter', sans-serif;
+    font-size: 0.85rem;
+    color: var(--text-muted);
+    text-align: center;
+    font-weight: 300;
+    margin-top: 0.5rem;
+    line-height: 1.5;
+}
+.angle-col img {
+    width: 100%;
+    display: block;
+    border: 1px solid var(--border-subtle);
+}
+
+/* Metric cards */
+.metric-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border-subtle);
+    border-left: 3px solid var(--gold);
+    border-radius: 0px;
+    padding: 1.2rem 1.2rem 1.2rem 1.4rem;
+    transition: border-color 0.2s ease;
+}
+.metric-card:hover {
+    border-color: var(--gold);
+    border-left: 3px solid var(--gold);
+}
+.metric-label {
+    font-family: 'Inter', sans-serif;
+    font-size: 0.78rem;
+    font-weight: 500;
+    letter-spacing: 1.2px;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-bottom: 0.4rem;
+}
+.metric-value {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 2.2rem;
+    font-weight: 400;
+    color: var(--text-white);
+    line-height: 1.1;
+}
+.metric-grade {
+    font-family: 'Inter', sans-serif;
+    font-size: 0.78rem;
+    letter-spacing: 0.5px;
+    color: var(--text-body);
+    margin-top: 0.2rem;
+}
+
+.metrics-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1.2rem;
+    margin-bottom: 2rem;
+}
+
+/* Specs grid */
+.specs-grid {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 1.2rem;
+    margin-bottom: 1.2rem;
+}
+.specs-grid-extra {
+    display: grid;
+    gap: 1.2rem;
+    margin-bottom: 2rem;
+}
+
+/* Breakdown row */
+.breakdown-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1.5rem;
+    margin-bottom: 2rem;
+}
+.breakdown-row .metric-card {
+    padding: 1.5rem 1.5rem 1.5rem 1.8rem;
+    border-left: 3px solid var(--gold);
+}
+.breakdown-row .metric-value {
+    font-size: 2.8rem;
+}
+.breakdown-row .metric-label {
+    font-size: 0.85rem;
+    letter-spacing: 1.5px;
+    margin-bottom: 0.5rem;
+}
+
+/* Heatmap composite */
+.heatmap-composite {
+    margin-bottom: 1.5rem;
+}
+.heatmap-composite img {
+    width: 100%;
+    display: block;
+    border: 1px solid var(--border-subtle);
+}
+.heatmaps-individual {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1rem;
+    margin-top: 1rem;
+}
+.heatmap-item { text-align: center; }
+.heatmap-item img {
+    width: 100%;
+    display: block;
+    border: 1px solid var(--border-subtle);
+    margin-bottom: 0.4rem;
+}
+.heatmap-caption {
+    font-family: 'Inter', sans-serif;
+    font-size: 0.88rem;
+    color: var(--text-body);
+    font-weight: 300;
+    line-height: 1.65;
+    margin-top: 0.2rem;
+}
+.heatmap-title {
+    font-family: 'Inter', sans-serif;
+    font-size: 1.05rem;
+    color: var(--text-white);
+    font-weight: 500;
+    margin-bottom: 0.3rem;
+    margin-top: 0.6rem;
+}
+
+/* Back button */
+.back-link {
+    display: inline-block;
+    font-family: 'Inter', sans-serif;
+    font-size: 0.75rem;
+    font-weight: 400;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--gold);
+    padding: 0.6rem 0;
+    margin-bottom: 1rem;
+}
+
+/* View on Rare Carat link */
+.source-link {
+    text-align: center;
+    margin: 0.5rem 0 1rem 0;
+}
+.source-link a {
+    font-family: 'Inter', sans-serif;
+    font-size: 0.72rem;
+    font-weight: 500;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--gold);
+    border: 1px solid var(--border-gold);
+    padding: 0.5rem 1.5rem;
+    display: inline-block;
+    transition: all 0.2s;
+}
+.source-link a:hover {
+    border-color: var(--gold);
+    background: rgba(184, 168, 138, 0.08);
+}
+
+/* ===== WAITING PAGE ===== */
+.waiting-wrap {
+    text-align: center;
+    padding: 6rem 1rem;
+    max-width: 500px;
+    margin: 0 auto;
+}
+.waiting-title {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 2rem;
+    font-weight: 300;
+    color: var(--text-white);
+    margin-bottom: 1.5rem;
+}
+.progress-bar-track {
+    width: 100%;
+    height: 4px;
+    background: var(--border-subtle);
+    margin: 1.5rem 0;
+    position: relative;
+    overflow: hidden;
+}
+.progress-bar-fill {
+    height: 100%;
+    background: var(--gold);
+    transition: width 0.5s ease;
+    width: 0%;
+}
+.waiting-message {
+    font-family: 'Inter', sans-serif;
+    font-size: 0.85rem;
+    color: var(--text-body);
+    margin-bottom: 0.5rem;
+}
+.waiting-pct {
+    font-family: 'Inter', sans-serif;
+    font-size: 0.72rem;
+    color: var(--text-muted);
+}
+
+/* ===== FOOTER ===== */
+.site-footer {
+    text-align: center;
+    padding: 3rem 1rem;
+    margin-top: 2rem;
+    border-top: 1px solid var(--border-subtle);
+}
+.site-footer p {
+    font-family: 'Inter', sans-serif;
+    font-size: 0.72rem;
+    color: var(--text-muted);
+    font-weight: 300;
+}
+
+/* Headings */
+h2, h3 {
+    font-family: 'Cormorant Garamond', serif;
+    font-weight: 400;
+    color: var(--text-white);
+}
+h2 { font-size: 1.8rem; }
+h3 { font-size: 1.4rem; }
+
+/* Scrollbar */
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: var(--bg-deep); }
+::-webkit-scrollbar-thumb { background: #2a2a2a; border-radius: 3px; }
+
+/* Error message */
+.error-box {
+    background: rgba(239, 83, 80, 0.1);
+    border: 1px solid rgba(239, 83, 80, 0.3);
+    color: #ef9a9a;
+    padding: 1rem 1.5rem;
+    margin: 1rem auto;
+    max-width: 600px;
+    font-family: 'Inter', sans-serif;
+    font-size: 0.85rem;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+    .lux-hero-headline { font-size: 2.2rem; }
+    .lux-features { grid-template-columns: 1fr; }
+    .how-steps { gap: 2rem; }
+    .metrics-grid { grid-template-columns: repeat(2, 1fr); }
+    .specs-grid { grid-template-columns: repeat(3, 1fr); }
+    .angle-compare { grid-template-columns: 1fr; }
+    .heatmaps-individual { grid-template-columns: repeat(2, 1fr); }
+    .breakdown-row { grid-template-columns: 1fr; }
+}

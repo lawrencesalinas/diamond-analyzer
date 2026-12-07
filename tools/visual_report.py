@@ -28,15 +28,19 @@ import numpy as np
 # ---------------------------------------------------------------------------
 
 def discover_frames(source_dir: str) -> list:
-    """Find all key-angle frame files in a directory."""
-    patterns = [
-        os.path.join(source_dir, "f*.jpg"),
-        os.path.join(source_dir, "f*.jpeg"),
-        os.path.join(source_dir, "f*.png"),
-    ]
-    frames = []
-    for pat in patterns:
-        frames.extend(sorted(glob.glob(pat)))
+    """Find all key-angle frame files in a directory.
+
+    Matches f000.jpg-f999.jpg (digits only after 'f') to avoid
+    picking up generated files like fire_map.jpg.
+    """
+    import re
+    frame_re = re.compile(r'^f\d+\.(?:jpg|jpeg|png)$', re.IGNORECASE)
+
+    frames = sorted([
+        os.path.join(source_dir, f)
+        for f in os.listdir(source_dir)
+        if frame_re.match(f)
+    ])
 
     if not frames:
         frames = sorted(glob.glob(os.path.join(source_dir, "frame_*.jpg")))
@@ -127,8 +131,8 @@ def make_brilliance_map(frames: list) -> np.ndarray:
     avg = np.mean(stack, axis=0).astype(np.uint8)
     gray = cv2.cvtColor(avg, cv2.COLOR_BGR2GRAY)
     heatmap = cv2.applyColorMap(gray, cv2.COLORMAP_JET)
-    _add_label(heatmap, "Brilliance Map (Light Return)")
-    _add_colorbar(heatmap, cv2.COLORMAP_JET, "Dark", "Bright")
+    _add_label(heatmap, "Where light bounces back to your eye")
+    _add_colorbar(heatmap, cv2.COLORMAP_JET, "Weak", "Strong")
     return heatmap
 
 
@@ -142,8 +146,8 @@ def make_scintillation_map(frames: list) -> np.ndarray:
     # Normalize to 0-255
     std_norm = cv2.normalize(std, None, 0, 255, cv2.NORM_MINMAX).astype(np.uint8)
     heatmap = cv2.applyColorMap(std_norm, cv2.COLORMAP_JET)
-    _add_label(heatmap, "Scintillation Map (Sparkle)")
-    _add_colorbar(heatmap, cv2.COLORMAP_JET, "Static", "Sparkle")
+    _add_label(heatmap, "Where the diamond flashes as it moves")
+    _add_colorbar(heatmap, cv2.COLORMAP_JET, "Still", "Flashing")
     return heatmap
 
 
@@ -161,90 +165,109 @@ def make_fire_map(frames: list) -> np.ndarray:
         accum /= count
     fire_norm = cv2.normalize(accum, None, 0, 255, cv2.NORM_MINMAX).astype(np.uint8)
     heatmap = cv2.applyColorMap(fire_norm, cv2.COLORMAP_HOT)
-    _add_label(heatmap, "Fire Map (Color Dispersion)")
-    _add_colorbar(heatmap, cv2.COLORMAP_HOT, "None", "Fire")
+    _add_label(heatmap, "Rainbow flashes under light")
+    _add_colorbar(heatmap, cv2.COLORMAP_HOT, "None", "Colorful")
     return heatmap
 
 
 def make_bowtie_map(frames: list) -> np.ndarray:
-    """Average all frames, show horizontal brightness profile across center."""
+    """Full-color bow-tie heatmap: highlights center darkness vs edge brightness."""
     stack = np.stack(frames).astype(np.float32)
     avg = np.mean(stack, axis=0).astype(np.uint8)
     gray = cv2.cvtColor(avg, cv2.COLOR_BGR2GRAY)
     h, w = gray.shape
 
-    # Brightness profile across horizontal center band (middle 20% of height)
-    band_top = int(h * 0.4)
-    band_bot = int(h * 0.6)
-    center_band = gray[band_top:band_bot, :]
-    profile = np.mean(center_band, axis=0)  # shape (w,)
+    # --- Build a bow-tie deviation map ---
+    # For each column, compare brightness to the row's edge average
+    # This isolates the center-dark pattern characteristic of bow-tie
+    band_top = int(h * 0.25)
+    band_bot = int(h * 0.75)
+    roi = gray[band_top:band_bot, :].astype(np.float32)
 
-    # Build visualization
-    vis = cv2.cvtColor(gray, cv2.COLOR_GRAY2BGR)
+    # Per-row edge average (left 20% + right 20%)
+    edge_w = max(1, int(w * 0.2))
+    left_avg = np.mean(roi[:, :edge_w], axis=1, keepdims=True)
+    right_avg = np.mean(roi[:, -edge_w:], axis=1, keepdims=True)
+    edge_avg = (left_avg + right_avg) / 2.0
 
-    # Draw the center band boundaries
-    cv2.line(vis, (0, band_top), (w, band_top), (0, 255, 255), 1)
-    cv2.line(vis, (0, band_bot), (w, band_bot), (0, 255, 255), 1)
+    # Deviation: positive = brighter than edges, negative = darker (bow-tie)
+    deviation = roi - edge_avg
 
-    # Draw brightness profile as an overlay graph at the bottom
-    graph_h = int(h * 0.25)
-    graph_top = h - graph_h - 10
-    # Dark background for graph area
+    # Expand back to full frame size
+    full_dev = np.zeros((h, w), dtype=np.float32)
+    full_dev[band_top:band_bot, :] = deviation
+    # Feather outside the ROI
+    if band_top > 0:
+        full_dev[:band_top, :] = full_dev[band_top, :]
+    if band_bot < h:
+        full_dev[band_bot:, :] = full_dev[band_bot - 1, :]
+
+    # Normalize to 0-255: 128 = neutral, <128 = darker (bow-tie), >128 = brighter
+    abs_max = max(abs(full_dev.min()), abs(full_dev.max()), 1.0)
+    norm = ((full_dev / abs_max) * 127 + 128).clip(0, 255).astype(np.uint8)
+
+    # Apply a diverging colormap: blue (dark/bow-tie) -> white (neutral) -> red (bright)
+    # Use COLORMAP_JET reversed so blue = bow-tie zone
+    heatmap = cv2.applyColorMap(norm, cv2.COLORMAP_JET)
+
+    # Blend with original for context (30% original, 70% heatmap)
+    original_bgr = cv2.cvtColor(gray, cv2.COLOR_GRAY2BGR)
+    vis = cv2.addWeighted(heatmap, 0.7, original_bgr, 0.3, 0)
+
+    # --- Overlay brightness profile graph at bottom ---
+    center_band = gray[int(h * 0.4):int(h * 0.6), :]
+    profile = np.mean(center_band, axis=0)
+
+    graph_h = int(h * 0.22)
+    graph_top = h - graph_h - 8
+    # Semi-transparent dark background
     overlay = vis.copy()
-    cv2.rectangle(overlay, (0, graph_top - 5), (w, h), (0, 0, 0), cv2.FILLED)
-    vis = cv2.addWeighted(overlay, 0.6, vis, 0.4, 0)
+    cv2.rectangle(overlay, (0, graph_top - 4), (w, h), (15, 15, 15), cv2.FILLED)
+    vis = cv2.addWeighted(overlay, 0.75, vis, 0.25, 0)
 
-    # Normalize profile to graph height
+    # Normalize profile
     p_min, p_max = profile.min(), profile.max()
-    if p_max > p_min:
-        p_norm = (profile - p_min) / (p_max - p_min)
-    else:
-        p_norm = np.zeros_like(profile)
+    p_norm = (profile - p_min) / (p_max - p_min) if p_max > p_min else np.zeros_like(profile)
 
-    pts = []
-    for x in range(w):
-        y = int(graph_top + graph_h * (1 - p_norm[x]))
-        pts.append((x, y))
+    # Smooth the profile for cleaner graph
+    kernel_size = max(3, w // 40) | 1  # ensure odd
+    p_smooth = cv2.GaussianBlur(p_norm.reshape(1, -1), (kernel_size, 1), 0).flatten()
 
-    # Fill under curve with gradient color
+    pts = [(x, int(graph_top + graph_h * (1 - p_smooth[x]))) for x in range(w)]
+
+    # Filled area under curve with gradient
     for i in range(len(pts) - 1):
         x1, y1 = pts[i]
-        x2, y2 = pts[i + 1]
-        # Color based on brightness: green=bright, red=dark
-        brightness = p_norm[i]
-        color = (0, int(255 * brightness), int(255 * (1 - brightness)))
-        cv2.line(vis, (x1, y1), (x1, h - 10), color, 1)
+        brightness = p_smooth[i]
+        # Green = bright edges, red/orange = dark center (bow-tie)
+        r = int(255 * (1 - brightness))
+        g = int(200 * brightness)
+        b = int(80 * brightness)
+        cv2.line(vis, (x1, y1), (x1, h - 8), (b, g, r), 1)
 
-    # Draw profile line on top
+    # Profile line
     for i in range(len(pts) - 1):
-        cv2.line(vis, pts[i], pts[i + 1], (255, 255, 255), 2)
+        cv2.line(vis, pts[i], pts[i + 1], (240, 240, 240), 2, cv2.LINE_AA)
 
-    # Gradient bar showing brightness level
-    bar_y = graph_top - 25
-    for x in range(w):
-        val = int(profile[x])
-        val = min(255, max(0, val))
-        vis[bar_y:bar_y + 15, x] = cv2.applyColorMap(
-            np.array([[val]], dtype=np.uint8), cv2.COLORMAP_JET)[0, 0]
+    _add_label(vis, "Dark band across the middle")
+    _add_colorbar(vis, cv2.COLORMAP_JET, "Dark zone", "Bright")
 
-    _add_label(vis, "Bow-Tie Analysis (Center Brightness)")
-
-    # Detect bow-tie: check if center is darker than edges
+    # Detection label
     third = w // 3
-    edge_avg = (np.mean(profile[:third]) + np.mean(profile[2 * third:])) / 2
-    center_avg = np.mean(profile[third:2 * third])
-    if center_avg < edge_avg * 0.85:
-        _add_label(vis, "Bow-tie detected", pos=(10, h - 20),
-                   scale=0.6, color=(0, 0, 255))
+    edge_brightness = (np.mean(profile[:third]) + np.mean(profile[2 * third:])) / 2
+    center_brightness = np.mean(profile[third:2 * third])
+    if center_brightness < edge_brightness * 0.85:
+        _add_label(vis, "Visible dark band in center",
+                   pos=(10, h - 15), scale=0.5, color=(100, 160, 255))
     else:
-        _add_label(vis, "No significant bow-tie", pos=(10, h - 20),
-                   scale=0.6, color=(0, 255, 0))
+        _add_label(vis, "Even brightness — minimal dark band",
+                   pos=(10, h - 15), scale=0.5, color=(100, 255, 160))
 
     return vis
 
 
 def make_best_frame(frames: list, paths: list) -> np.ndarray:
-    """Return the frame with the highest average brightness, labeled."""
+    """Return the frame with the highest average brightness — clean, shopper-friendly."""
     best_idx = 0
     best_brightness = 0
     for i, f in enumerate(frames):
@@ -254,60 +277,42 @@ def make_best_frame(frames: list, paths: list) -> np.ndarray:
             best_brightness = avg_b
             best_idx = i
 
-    best = frames[best_idx].copy()
-    name = os.path.basename(paths[best_idx])
-    _add_label(best, f"Best Frame: {name}")
-    _add_label(best, f"Avg brightness: {best_brightness:.1f}/255",
-               pos=(10, best.shape[0] - 20), scale=0.5, color=(200, 255, 200))
-    return best
+    return frames[best_idx].copy()
 
 
 def make_bowtie_frame(frames: list, paths: list) -> np.ndarray:
-    """Return the frame with the most pronounced bow-tie (biggest center-vs-edge brightness drop)."""
+    """Return the raw frame with the most pronounced bow-tie — clean, no overlays."""
     worst_idx = 0
-    worst_ratio = 1.0  # center/edge ratio — lower = more bow-tie
+    worst_ratio = 1.0
 
     for i, f in enumerate(frames):
         gray = cv2.cvtColor(f, cv2.COLOR_BGR2GRAY)
         h, w = gray.shape
-
-        # Center strip: middle 30% width, middle 40% height
         cy1, cy2 = int(h * 0.3), int(h * 0.7)
         cx1, cx2 = int(w * 0.35), int(w * 0.65)
         center = gray[cy1:cy2, cx1:cx2]
-
-        # Edge strips: left 25% and right 25%
         left = gray[cy1:cy2, :int(w * 0.25)]
         right = gray[cy1:cy2, int(w * 0.75):]
         edges = np.concatenate([left.flatten(), right.flatten()])
-
         center_avg = np.mean(center)
         edge_avg = np.mean(edges)
-
-        if edge_avg > 10:  # avoid division by near-zero
+        if edge_avg > 10:
             ratio = center_avg / edge_avg
             if ratio < worst_ratio:
                 worst_ratio = ratio
                 worst_idx = i
 
-    frame = frames[worst_idx].copy()
-    drop_pct = max(0, int((1 - worst_ratio) * 100))
-    _add_label(frame, f"Most Bow-Tie: {os.path.basename(paths[worst_idx])}")
-    _add_label(frame, f"Center {drop_pct}% darker than edges",
-               pos=(10, frame.shape[0] - 20), scale=0.5, color=(200, 150, 150))
-    return frame
+    return frames[worst_idx].copy()
 
 
-def make_composite(images: dict, avg_frame: np.ndarray) -> np.ndarray:
+def make_composite(images: dict) -> np.ndarray:
     """Create a 2x3 grid with all visualizations and labels."""
-    # Determine uniform cell size
-    all_imgs = list(images.values()) + [avg_frame]
     target_h = 400
     target_w = 500
 
     cells = []
-    titles = list(images.keys()) + ["Average Frame"]
-    imgs = list(images.values()) + [avg_frame]
+    titles = list(images.keys())
+    imgs = list(images.values())
 
     for title, img in zip(titles, imgs):
         cell = cv2.resize(img, (target_w, target_h))
@@ -369,10 +374,9 @@ def generate_visual_report(source_dir: str, output_dir: str = None) -> dict:
     frames = _resize_uniform(raw_frames)
     print(f"Loaded {len(frames)} frames at {frames[0].shape[1]}x{frames[0].shape[0]}")
 
-    # Average frame (used in composite)
+    # Average frame (internal use only, not shown to shoppers)
     avg_frame = np.mean(np.stack(frames).astype(np.float32),
                         axis=0).astype(np.uint8)
-    _add_label(avg_frame, "Average Frame")
 
     # Generate each visualization
     print("  -> Brilliance map...")
@@ -413,13 +417,14 @@ def generate_visual_report(source_dir: str, output_dir: str = None) -> dict:
     # Composite grid
     print("  -> Composite light performance grid...")
     images_dict = {
-        "Brilliance": brilliance,
-        "Scintillation": scintillation,
-        "Fire": fire,
-        "Bow-Tie": bowtie,
-        "Best Frame": best,
+        "Brightness": brilliance,
+        "Sparkle": scintillation,
+        "Rainbow Fire": fire,
+        "Dark Band (Bow-Tie)": bowtie,
+        "Best Angle": best,
+        "Worst Angle (Bow-Tie)": bowtie_frame,
     }
-    composite = make_composite(images_dict, avg_frame)
+    composite = make_composite(images_dict)
     comp_path = os.path.join(output_dir, "light_performance.jpg")
     cv2.imwrite(comp_path, composite)
     saved["light_performance.jpg"] = comp_path

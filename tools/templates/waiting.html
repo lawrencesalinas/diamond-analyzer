@@ -1,0 +1,27 @@
+{% extends "_base.html" %}
+
+{% block title %}Analyzing Diamond... — CaratCheck{% endblock %}
+{% block description %}Your diamond analysis is in progress.{% endblock %}
+
+{% block robots_meta %}
+<meta name="robots" content="noindex, nofollow">
+{% endblock %}
+
+{% block content %}
+<div class="waiting-wrap">
+    <div class="lux-hero-eyebrow">CaratCheck</div>
+    <div class="waiting-title">Analyzing Your Diamond</div>
+    <div class="progress-bar-track">
+        <div class="progress-bar-fill" id="progress-fill"></div>
+    </div>
+    <div class="waiting-message" id="status-message">Starting analysis...</div>
+    <div class="waiting-pct" id="status-pct">0%</div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="/static/poll.js"></script>
+<script>
+    pollStatus("{{ job_id }}");
+</script>
+{% endblock %}
