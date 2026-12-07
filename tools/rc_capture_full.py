@@ -110,7 +110,11 @@ async def main():
 
     diamond_url = sys.argv[1]
     name = sys.argv[2] if len(sys.argv) > 2 else extract_name_from_url(diamond_url)
-    out_dir = os.path.expanduser(f"~/Desktop/{name}")
+    desktop = os.path.expanduser("~/Desktop")
+    if os.path.isdir(desktop):
+        out_dir = os.path.join(desktop, name)
+    else:
+        out_dir = f"/tmp/{name}"
     os.makedirs(out_dir, exist_ok=True)
 
     # Step 1: Intercept
@@ -147,27 +151,29 @@ async def main():
     pil_frames[0].save(gif_path, save_all=True, append_images=pil_frames[1:], duration=40, loop=0)
     print(f"GIF: {os.path.getsize(gif_path)/1024/1024:.1f} MB")
 
-    # Step 6: Create MP4
+    # Step 6: Create MP4 (optional — skip if ffmpeg not available)
     print(f"\n--- Step 5: Creating MP4 ---")
     mp4_path = f"{out_dir}/{name}_360.mp4"
-    result = subprocess.run([
-        "ffmpeg", "-y", "-framerate", "30",
-        "-pattern_type", "glob", "-i", f"{tmp_dir}/frame_*.jpg",
-        "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "18",
-        mp4_path,
-    ], capture_output=True, text=True)
-    if result.returncode == 0:
-        print(f"MP4: {os.path.getsize(mp4_path)/1024/1024:.1f} MB")
-    else:
-        print(f"ffmpeg failed (install with: brew install ffmpeg)")
+    try:
+        result = subprocess.run([
+            "ffmpeg", "-y", "-framerate", "30",
+            "-pattern_type", "glob", "-i", f"{tmp_dir}/frame_*.jpg",
+            "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "18",
+            mp4_path,
+        ], capture_output=True, text=True)
+        if result.returncode == 0:
+            print(f"MP4: {os.path.getsize(mp4_path)/1024/1024:.1f} MB")
+        else:
+            print(f"ffmpeg failed — skipping MP4")
+    except FileNotFoundError:
+        print("ffmpeg not installed — skipping MP4")
 
     print(f"\n=== Done! Output: {out_dir} ===")
     print(f"  Key frames: f000.jpg - f128.jpg (9 angles)")
-    print(f"  GIF: {gif_path}")
-    print(f"  MP4: {mp4_path}")
 
-    # Open the GIF
-    os.system(f'open "{gif_path}"')
+    # Open the GIF on macOS only
+    if sys.platform == "darwin":
+        os.system(f'open "{gif_path}"')
 
 
 if __name__ == "__main__":
