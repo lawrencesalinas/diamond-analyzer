@@ -953,23 +953,19 @@ if "results" not in st.session_state:
 
     if target_url:
         tmp_dir = tempfile.mkdtemp(prefix="diamond_analyzer_")
-        with st.status("Analyzing diamond — this takes about 30 seconds...",
-                       expanded=True) as status:
-            try:
-                st.write("Capturing 360° rotation frames...")
-                frames_dir = run_capture(target_url)
-                st.write("Frames captured.")
-                st.write("Reading diamond specifications...")
-                scraped_data = run_scrape(target_url)
-                st.write("Specs found. Scoring...")
-                results = run_analysis(frames_dir, scraped_data, tmp_dir)
-                st.write("Done!")
-                status.update(label="Analysis complete", state="complete",
-                              expanded=False)
-            except Exception as e:
-                status.update(label="Analysis failed", state="error")
-                st.error(str(e))
-                st.stop()
+        progress = st.progress(0, text="Starting analysis...")
+        try:
+            progress.progress(10, text="Capturing 360° video frames — this takes ~20 seconds...")
+            frames_dir = run_capture(target_url)
+            progress.progress(50, text="Frames captured. Reading diamond specifications...")
+            scraped_data = run_scrape(target_url)
+            progress.progress(70, text="Specs found. Scoring diamond performance...")
+            results = run_analysis(frames_dir, scraped_data, tmp_dir)
+            progress.progress(100, text="Analysis complete!")
+        except Exception as e:
+            progress.empty()
+            st.error(f"Analysis failed: {e}")
+            st.stop()
 
         st.session_state["results"] = results
         st.session_state["scraped_data"] = scraped_data
