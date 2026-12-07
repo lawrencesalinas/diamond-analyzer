@@ -404,17 +404,70 @@ st.markdown("""
         font-weight: 300;
     }
 
-    /* Summary paragraph */
-    .lux-summary {
-        font-family: 'Inter', sans-serif;
-        font-size: 0.88rem;
-        color: var(--text-body);
-        line-height: 1.8;
-        font-weight: 300;
-        text-align: center;
-        max-width: 650px;
+    /* Summary card */
+    .lux-summary-card {
+        background: var(--bg-card);
+        border: 1px solid var(--border-subtle);
+        border-radius: 0px;
+        padding: 1.2rem 1.5rem;
         margin: 0 auto 1.5rem auto;
-        padding: 1rem 0;
+        max-width: 700px;
+    }
+    .lux-summary-title {
+        font-family: 'Inter', sans-serif;
+        font-size: 0.65rem;
+        font-weight: 600;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--gold);
+        margin-bottom: 0.6rem;
+    }
+    .lux-summary-verdict {
+        font-family: 'Inter', sans-serif;
+        font-size: 1rem;
+        font-weight: 500;
+        color: var(--text-heading);
+        margin-bottom: 0.8rem;
+        line-height: 1.4;
+    }
+    .lux-summary-pills {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.4rem;
+        margin-bottom: 0.6rem;
+    }
+    .lux-pill {
+        font-family: 'Inter', sans-serif;
+        font-size: 0.72rem;
+        font-weight: 400;
+        padding: 0.25rem 0.65rem;
+        border-radius: 2px;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.3rem;
+    }
+    .lux-pill-good {
+        background: rgba(76, 175, 80, 0.12);
+        color: #81c784;
+        border: 1px solid rgba(76, 175, 80, 0.25);
+    }
+    .lux-pill-warn {
+        background: rgba(255, 167, 38, 0.12);
+        color: #ffb74d;
+        border: 1px solid rgba(255, 167, 38, 0.25);
+    }
+    .lux-pill-bad {
+        background: rgba(239, 83, 80, 0.12);
+        color: #ef9a9a;
+        border: 1px solid rgba(239, 83, 80, 0.25);
+    }
+    .lux-summary-note {
+        font-family: 'Inter', sans-serif;
+        font-size: 0.75rem;
+        color: var(--text-muted);
+        font-weight: 300;
+        line-height: 1.6;
+        margin-top: 0.4rem;
     }
 
     /* Metric cards */
@@ -612,56 +665,77 @@ def get_image_base64(path: str) -> str:
 
 
 def generate_summary(pixel_scores, prop_scores, scraped_data, combined_score):
-    """Generate a plain-English one-paragraph summary of the diamond."""
-    lines = []
+    """Generate a structured HTML summary card for the diamond."""
     shape = (scraped_data.get("shape") or "diamond").capitalize()
 
-    # Overall impression
+    # Verdict line
     if combined_score >= 8.5:
-        lines.append(f"This {shape.lower()} is an exceptional stone.")
+        verdict = f"This {shape.lower()} is an exceptional stone. Buy with confidence."
     elif combined_score >= 7.5:
-        lines.append(f"This is a strong {shape.lower()} that performs well overall.")
+        verdict = f"This is a strong {shape.lower()}. Performs well across the board."
     elif combined_score >= 6.5:
-        lines.append(f"This {shape.lower()} is decent but has some areas to watch.")
+        verdict = f"A decent {shape.lower()}, but check the flags below before buying."
     else:
-        lines.append(f"This {shape.lower()} has notable weaknesses worth considering.")
+        verdict = f"This {shape.lower()} has issues. Consider other options."
 
-    # Strengths
-    strengths = []
-    for key, label in [("brilliance", "brilliance"), ("scintillation", "sparkle"),
-                       ("fire", "fire"), ("bowtie", "bow-tie control")]:
-        entry = pixel_scores.get(key, {})
-        if entry and entry.get("score", 0) >= 8:
-            strengths.append(label)
-    if strengths:
-        lines.append(f"Strong points: {', '.join(strengths)}.")
+    # Build pills
+    pills = []
 
-    # Concerns
-    concerns = []
-    for key, label in [("brilliance", "brilliance"), ("fire", "fire"),
-                       ("bowtie", "bow-tie")]:
+    # Visual metric pills
+    for key, label in [("brilliance", "Brilliance"), ("scintillation", "Sparkle"),
+                       ("fire", "Fire"), ("bowtie", "Bow-tie")]:
         entry = pixel_scores.get(key, {})
-        if entry and entry.get("score", 0) <= 4:
-            concerns.append(f"low {label} ({entry['score']}/10)")
+        if not entry:
+            continue
+        s = entry.get("score", 0)
+        if s >= 8:
+            pills.append(f'<span class="lux-pill lux-pill-good">{label} {s}/10</span>')
+        elif s <= 4:
+            pills.append(f'<span class="lux-pill lux-pill-bad">{label} {s}/10</span>')
+        elif s <= 6:
+            pills.append(f'<span class="lux-pill lux-pill-warn">{label} {s}/10</span>')
+
+    # Proportion pills
     if prop_scores:
-        for key, label in [("depth", "depth"), ("table", "table")]:
+        for key, label in [("depth", "Depth"), ("table", "Table")]:
             entry = prop_scores.get(key, {})
-            if entry and entry.get("score", 0) <= 6:
-                val = entry.get("value", "")
+            if not entry:
+                continue
+            s = entry.get("score", 0)
+            val = entry.get("value", "")
+            if s >= 9:
+                pills.append(f'<span class="lux-pill lux-pill-good">{label} {val}%</span>')
+            elif s <= 6:
                 ideal = entry.get("ideal_range", "")
-                concerns.append(f"{label} at {val}% (ideal: {ideal})")
-    if concerns:
-        lines.append(f"Watch for: {', '.join(concerns)}.")
+                pills.append(f'<span class="lux-pill lux-pill-warn">{label} {val}% (ideal {ideal})</span>')
 
-    # Proportion highlight
-    if prop_scores and "overall" in prop_scores:
-        ps = prop_scores["overall"]["score"]
+        ps = prop_scores.get("overall", {}).get("score", 0)
         if ps >= 9:
-            lines.append("Proportions are near-ideal — the geometry is excellent.")
+            pills.append('<span class="lux-pill lux-pill-good">Proportions Ideal</span>')
         elif ps >= 7.5:
-            lines.append("Proportions are good and within recommended ranges.")
+            pills.append('<span class="lux-pill lux-pill-good">Proportions Good</span>')
 
-    return " ".join(lines)
+    pills_html = "\n".join(pills) if pills else ""
+
+    # Note
+    note = ""
+    good_pills = [p for p in pills if "lux-pill-good" in p]
+    bad_pills = [p for p in pills if "lux-pill-bad" in p]
+    warn_pills = [p for p in pills if "lux-pill-warn" in p]
+    if bad_pills and not good_pills:
+        note = "Multiple weak areas. This stone may underperform in person."
+    elif bad_pills and good_pills:
+        note = "Mixed performance — strong in some areas but weak in others."
+    elif not bad_pills and not warn_pills and good_pills:
+        note = "No red flags. This stone checks all the boxes."
+
+    html = f'''<div class="lux-summary-card">
+        <div class="lux-summary-title">Quick Summary</div>
+        <div class="lux-summary-verdict">{verdict}</div>
+        <div class="lux-summary-pills">{pills_html}</div>
+        {"<div class='lux-summary-note'>" + note + "</div>" if note else ""}
+    </div>'''
+    return html
 
 
 # ---------------------------------------------------------------------------
@@ -951,9 +1025,9 @@ if "results" in st.session_state:
         </div>
         """, unsafe_allow_html=True)
 
-    # === PLAIN-ENGLISH SUMMARY ===
-    summary = generate_summary(pixel_scores, prop_scores, scraped_data, combined_score)
-    st.markdown(f'<div class="lux-summary">{summary}</div>', unsafe_allow_html=True)
+    # === QUICK SUMMARY ===
+    summary_html = generate_summary(pixel_scores, prop_scores, scraped_data, combined_score)
+    st.markdown(summary_html, unsafe_allow_html=True)
 
     # Pixel vs Proportion side by side
     bd_l, bd_r = st.columns(2)
