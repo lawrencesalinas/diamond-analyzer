@@ -952,15 +952,51 @@ if "results" not in st.session_state:
         target_url = EXAMPLE_URL
 
     if target_url:
+        import threading, time as _time
         tmp_dir = tempfile.mkdtemp(prefix="diamond_analyzer_")
         progress = st.progress(0, text="Starting analysis...")
+
+        capture_steps = [
+            (5, "Connecting to listing page..."),
+            (10, "Loading diamond viewer..."),
+            (18, "Waiting for 360° video to start..."),
+            (25, "Intercepting video frames..."),
+            (33, "Downloading frame data..."),
+            (40, "Decoding frames..."),
+            (45, "Saving key frames..."),
+        ]
+
         try:
-            progress.progress(10, text="Capturing 360° video frames — this takes ~20 seconds...")
-            frames_dir = run_capture(target_url)
+            # Run capture in background thread while progress ticks
+            capture_result = [None]
+            capture_error = [None]
+            def _run_capture():
+                try:
+                    capture_result[0] = run_capture(target_url)
+                except Exception as exc:
+                    capture_error[0] = exc
+            t = threading.Thread(target=_run_capture)
+            t.start()
+
+            step_idx = 0
+            while t.is_alive():
+                if step_idx < len(capture_steps):
+                    pct, msg = capture_steps[step_idx]
+                    progress.progress(pct, text=msg)
+                    step_idx += 1
+                _time.sleep(2.5)
+            t.join()
+
+            if capture_error[0]:
+                raise capture_error[0]
+            frames_dir = capture_result[0]
+
             progress.progress(50, text="Frames captured. Reading diamond specifications...")
             scraped_data = run_scrape(target_url)
-            progress.progress(70, text="Specs found. Scoring diamond performance...")
+            progress.progress(70, text="Specs found. Scoring visual performance...")
             results = run_analysis(frames_dir, scraped_data, tmp_dir)
+            progress.progress(90, text="Generating report...")
+            _time.sleep(0.3)
             progress.progress(100, text="Analysis complete!")
         except Exception as e:
             progress.empty()
@@ -1225,16 +1261,8 @@ if "results" in st.session_state:
     st.markdown("""
     <div class="lux-disclaimer">
         <p>
-            <strong>About these scores:</strong> Proportion scores are based on
-            GIA-standard cut grading mathematics — these are the same ranges
-            professional gemologists use and are the most reliable part of this report.
-            Visual scores are measured from the vendor's 360° video using computer
-            vision (brightness, variance, color saturation). Because vendor photos use
-            controlled studio lighting, the diamond will look different in real life —
-            often <em>better</em>, especially for fire and sparkle. When visual and
-            proportion scores disagree, trust the proportions. This tool helps you
-            research and compare diamonds — it is not a substitute for seeing the
-            stone in person or consulting a certified gemologist.
+            Visual scores are from the vendor's video, not the diamond itself — it will look different in person (often better).
+            Proportion scores use GIA-standard math and are more reliable. When they disagree, trust the proportions.
         </p>
     </div>
     """, unsafe_allow_html=True)
